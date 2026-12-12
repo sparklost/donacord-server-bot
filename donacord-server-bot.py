@@ -7,16 +7,16 @@ import sys
 import threading
 import time
 
-from endcord import formatter, peripherals, utils
+from donacord import formatter, peripherals, utils
 
 import stats
 
 # extra deps: psycopg[binary,pool]
-EXT_NAME = "Endcord Server Bot"
-EXT_VERSION = "0.2.4"
-EXT_ENDCORD_VERSION = "1.6.0"
-EXT_DESCRIPTION = "Custom discord bot for official Endcord server"
-EXT_SOURCE = "https://github.com/sparklost/endcord-server-bot"
+EXT_NAME = "Donacord Server Bot"
+EXT_VERSION = "0.2.5"
+EXT_DONACORD_VERSION = "1.6.0"
+EXT_DESCRIPTION = "Custom discord bot for official Donacord server"
+EXT_SOURCE = "https://github.com/sparklost/donacord-server-bot"
 EXT_COMMAND_ASSIST = (("bot_register_commands - register all bot commands from commands.json", "bot_register_commands"), )
 logger = logging.getLogger(__name__)
 
@@ -42,26 +42,26 @@ class Extension:
             del (type(self).on_execute_command, type(self).on_message_event, type(self).on_message_event_is_irrelevant, type(self).on_main_start)
             return
 
-        self.guild_id = app.config.get("ext_endcord_server_bot_guild_id", None)
-        self.admin_id = app.config.get("ext_endcord_server_bot_admin_id", None)
-        self.help_trigger = app.config.get("ext_endcord_server_bot_help_trigger", "!help")
-        self.help_text = app.config.get("ext_endcord_server_bot_help_text", "Placeholder Help Text")
-        self.alerts_channel = app.config.get("ext_endcord_server_bot_alerts_channel_id", None)
-        self.mooncake_cooldown = app.config.get("ext_endcord_server_bot_mooncake_cooldown", 15) * 60   # default 15 min
+        self.guild_id = app.config.get("ext_donacord_server_bot_guild_id", None)
+        self.admin_id = app.config.get("ext_donacord_server_bot_admin_id", None)
+        self.help_trigger = app.config.get("ext_donacord_server_bot_help_trigger", "!help")
+        self.help_text = app.config.get("ext_donacord_server_bot_help_text", "Placeholder Help Text")
+        self.alerts_channel = app.config.get("ext_donacord_server_bot_alerts_channel_id", None)
+        self.mooncake_cooldown = app.config.get("ext_donacord_server_bot_mooncake_cooldown", 15) * 60   # default 15 min
 
         if self.help_text and os.path.exists(os.path.expanduser(self.help_text)):
             with open(os.path.expanduser(self.help_text), "r", encoding="utf-8") as f:
                 self.help_text = f.read()
 
-        if app.config.get("ext_endcord_server_bot_db_postgresql_host", None):
+        if app.config.get("ext_donacord_server_bot_db_postgresql_host", None):
             import database_postgres
-            host = app.config.get("ext_endcord_server_bot_db_postgresql_host")
-            user = app.config.get("ext_endcord_server_bot_db_postgresql_user", "user")
-            password = app.config.get("ext_endcord_server_bot_db_postgresql_password", "password")
+            host = app.config.get("ext_donacord_server_bot_db_postgresql_host")
+            user = app.config.get("ext_donacord_server_bot_db_postgresql_user", "user")
+            password = app.config.get("ext_donacord_server_bot_db_postgresql_password", "password")
             self.mooncakes_db = database_postgres.MooncakeStore(host, user, password, "mooncake-store")
         else:
             import database_sqlite
-            database_path = app.config.get("ext_endcord_server_bot_db_dir_path")
+            database_path = app.config.get("ext_donacord_server_bot_db_dir_path")
             if not database_path:
                 database_path = f"{os.path.expanduser(peripherals.config_path)}/db/"
             database_path = os.path.expanduser(database_path)
@@ -70,7 +70,7 @@ class Extension:
             database_path = os.path.join(database_path, "discord.db")
             self.mooncakes_db = database_sqlite.MooncakeStore(database_path)
 
-        if app.config.get("ext_endcord_server_bot_monitor_battery") and self.alerts_channel:
+        if app.config.get("ext_donacord_server_bot_monitor_battery") and self.alerts_channel:
             threading.Thread(target=self.battery_watcher, daemon=True).start()
 
         extension_dir = os.path.dirname(os.path.abspath(__file__))
@@ -279,7 +279,7 @@ class Extension:
                         for channel in guild["channels"]:
                             summaries_count += len(channel["summaries"])
                     pfps_count, pfps_size = utils.get_dir_size(os.path.expanduser(peripherals.cache_path), mb=True)
-                    text = f"Endcord: `{peripherals.VERSION}`; Python: `{sys.version.split(" ")[0]}`"
+                    text = f"Donacord: `{peripherals.VERSION}`; Python: `{sys.version.split(" ")[0]}`"
                     text += f"Run time: `{formatter.format_seconds(int(time.time()) - self.app.start_time, nice=True)}1`\n"
                     text += f"Gateway events/h: `{gateway_events_per_h}`\n"
                     text += f"Gateway messages/h: `{gateway_msg_per_h}`\n"
@@ -423,8 +423,8 @@ class Extension:
                         self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
 
                 elif command_name == "manage-server" and "options" in data:
-                    if not shutil.which("manage-endcord"):
-                        response = {"content": "manage-endcord script is missing"}
+                    if not shutil.which("manage-donacord"):
+                        response = {"content": "manage-donacord script is missing"}
                         self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
                         continue
                     if not self.project_root:
@@ -432,17 +432,17 @@ class Extension:
                         self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
                         continue
                     if data["options"][0]["name"] == "restart":
-                        response = {"content": f"Server (endcord) will restart in {MANAGE_DELAY}s"}
+                        response = {"content": f"Server (donacord) will restart in {MANAGE_DELAY}s"}
                     elif data["options"][0]["name"] == "restart-update":
-                        response = {"content": f"Server (endcord) will restart and update in {MANAGE_DELAY}s"}
+                        response = {"content": f"Server (donacord) will restart and update in {MANAGE_DELAY}s"}
                     elif data["options"][0]["name"] == "stop":
-                        response = {"content": f"Server (endcord) will stop in {MANAGE_DELAY}s"}
+                        response = {"content": f"Server (donacord) will stop in {MANAGE_DELAY}s"}
                     else:
                         continue
                     self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
                     time.sleep(MANAGE_DELAY)
                     subprocess.Popen(
-                        ["manage-endcord", self.project_root, data["options"][0]["name"]],
+                        ["manage-donacord", self.project_root, data["options"][0]["name"]],
                         start_new_session=True,
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,

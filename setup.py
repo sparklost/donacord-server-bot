@@ -7,7 +7,7 @@ import sys
 
 PACKAGES = ["psycopg==3.3.4"]
 TERMUX_PACKAGES = []
-SCRIPTS = ["manage-endcord.sh", "ssh-ngrok.sh", "ssh-tor.sh"]
+SCRIPTS = ["manage-donacord.sh", "ssh-ngrok.sh", "ssh-tor.sh"]
 
 
 def install_packages_termux(packages):
