@@ -83,6 +83,9 @@ do_update() {
     git fetch origin
     git reset --hard origin/main
     uv remove numpy soundcard soundfile orjson pycryptodome psutil || true
+    echo "Updating extensions..."
+    uv run main.py --install-extension update
+
 }
 
 # execute queued actions
