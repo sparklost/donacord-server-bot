@@ -48,8 +48,8 @@ class Extension:
         self.help_trigger = app.config.get("ext_donacord_server_bot_help_trigger", "!help")
         self.help_text = app.config.get("ext_donacord_server_bot_help_text", "Placeholder Help Text")
         self.alerts_channel = app.config.get("ext_donacord_server_bot_alerts_channel_id", None)
-        self.ty_noun = app.config.get("ext_donacord_server_bot_noun", "mooncake")
         self.thankyou = app.config.get("ext_donacord_server_bot_thankyou", True)
+        self.ty_noun = app.config.get("ext_donacord_server_bot_thankyou_noun", "mooncake")
         self.mooncake_cooldown = app.config.get("ext_donacord_server_bot_mooncake_cooldown", 15) * 60   # default 15 min
 
         if self.help_text and os.path.exists(os.path.expanduser(self.help_text)):

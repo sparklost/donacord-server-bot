@@ -38,6 +38,8 @@ Note that there is a limit of 200 command registrations per day.
 - `ext_donacord_server_bot_db_postgresql_user = "user"`  
 - `ext_donacord_server_bot_db_postgresql_password = "password"`  
 - `ext_donacord_server_bot_db_dir_path = None`  
+- `ext_donacord_server_bot_thankyou = True`  
+- `ext_donacord_server_bot_thankyou_noun = mooncake`
 
 
 ## Disclaimer
