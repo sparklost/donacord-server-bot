@@ -13,8 +13,8 @@ import stats
 
 # extra deps: psycopg[binary,pool]
 EXT_NAME = "Donacord Server Bot"
-EXT_VERSION = "0.2.6"
-EXT_DONACORD_VERSION = "1.6.0"
+EXT_VERSION = "0.2.7"
+EXT_DONACORD_VERSION = "1.6.1"
 EXT_DESCRIPTION = "Custom discord bot for official Donacord server"
 EXT_SOURCE = "https://github.com/sparklost/donacord-server-bot"
 EXT_COMMAND_ASSIST = (("bot_register_commands - register all bot commands from commands.json", "bot_register_commands"), )
