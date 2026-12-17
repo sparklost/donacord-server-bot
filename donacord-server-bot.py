@@ -13,7 +13,7 @@ import stats
 
 # extra deps: psycopg[binary,pool]
 EXT_NAME = "Donacord Server Bot"
-EXT_VERSION = "0.2.5"
+EXT_VERSION = "0.2.6"
 EXT_DONACORD_VERSION = "1.6.0"
 EXT_DESCRIPTION = "Custom discord bot for official Donacord server"
 EXT_SOURCE = "https://github.com/sparklost/donacord-server-bot"
@@ -24,6 +24,7 @@ THANKYOUS = ("thank you", "thankyou", "thanks", "ty", "tysm", "thx", "tnx", "tyy
 THANKYOUS_REGEX = [r"\bthank you\b"]
 BATTERY_CHECK_INTERVAL = 10 * 60
 MANAGE_DELAY = 3
+DOCBOT_UPDATE_TIMEOUT = 3 * 60
 
 for i, regex in enumerate(THANKYOUS_REGEX):
     THANKYOUS_REGEX[i] = re.compile(regex, re.IGNORECASE)
@@ -47,6 +48,8 @@ class Extension:
         self.help_trigger = app.config.get("ext_donacord_server_bot_help_trigger", "!help")
         self.help_text = app.config.get("ext_donacord_server_bot_help_text", "Placeholder Help Text")
         self.alerts_channel = app.config.get("ext_donacord_server_bot_alerts_channel_id", None)
+        self.ty_noun = app.config.get("ext_donacord_server_bot_noun", "mooncake")
+        self.thankyou = app.config.get("ext_donacord_server_bot_thankyou", True)
         self.mooncake_cooldown = app.config.get("ext_donacord_server_bot_mooncake_cooldown", 15) * 60   # default 15 min
 
         if self.help_text and os.path.exists(os.path.expanduser(self.help_text)):
@@ -170,7 +173,7 @@ class Extension:
             self.app.discord.send_message(data["channel_id"], self.help_text)
             return
 
-        if not data["mentions"]:
+        if not self.thankyou or not data["mentions"]:
             return
 
         content = data["content"].lower()
@@ -199,10 +202,7 @@ class Extension:
                 if self.cooldown[user_id] + self.mooncake_cooldown < int(time.time()):
                     del self.cooldown[user_id]
                 else:
-                    self.app.discord.send_message(
-                        data["channel_id"],
-                        "You're thanking too fast!",
-                    )
+                    self.app.discord.send_message(data["channel_id"], "You're thanking too fast!")
                     continue
             else:
                 self.cooldown[user_id] = int(time.time())
@@ -212,10 +212,7 @@ class Extension:
             name = mention.get("global_name")
             if not name:
                 name = mention.get("username")
-            self.app.discord.send_message(
-                data["channel_id"],
-                f"**{name}** received a *thank you* mooncake!",
-            )
+            self.app.discord.send_message(data["channel_id"], f"**{name}** received a *thank you* {self.ty_noun}!")
 
 
     def bot(self):
@@ -296,15 +293,15 @@ class Extension:
                     if not name:
                         name = interaction["member"]["user"].get("username")
                     if user_id == self.admin_id:
-                        response = {"content": f"**{name}** ate one of their mooncakes, **infinite** left."}
+                        response = {"content": f"**{name}** ate one of their {self.ty_noun}s, **infinite** left."}
                     else:
                         mooncake_num = self.mooncakes_db.get_value(user_id)
                         if mooncake_num > 0:
                             self.mooncakes_db.decrement(user_id)
                             mooncake_num -= 1
-                            response = {"content": f"**{name}** ate one of their mooncakes, {mooncake_num} left."}
+                            response = {"content": f"**{name}** ate one of their {self.ty_noun}s, {mooncake_num} left."}
                         else:
-                            response = {"content": "Sorry you have no more mooncakes 😭."}
+                            response = {"content": f"Sorry you have no more {self.ty_noun}s 😭."}
                     self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
 
                 elif command_name == "give":
@@ -337,19 +334,19 @@ class Extension:
                         if user_id != self.admin_id:
                             self.mooncakes_db.decrement(user_id, amount=give_num)
                         self.mooncakes_db.increment(user_id_take, amount=give_num)
-                        response = {"content": f"**{name_take}** received *{give_num} mooncake{"s" if give_num != 1 else ""}* as a gift from **{name_give}**"}
+                        response = {"content": f"**{name_take}** received *{give_num} {self.ty_noun}{"s" if give_num != 1 else ""}* as a gift from **{name_give}**"}
                     else:
-                        response = {"content": "Sorry, you have no more mooncakes 😭."}
+                        response = {"content": f"Sorry, you have no more {self.ty_noun}s 😭."}
                     self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
 
                 elif command_name == "mooncakes":
                     mooncake_num = self.mooncakes_db.get_value(user_id)
                     if user_id == self.admin_id:
-                        response = {"content": "You currently have **infinite** mooncakes!"}
+                        response = {"content": f"You currently have **infinite** {self.ty_noun}s!"}
                     else:
                         if not mooncake_num:
                             mooncake_num = 0
-                        response = {"content": f"You currently have **{mooncake_num}** mooncake" + ("s" if mooncake_num != 1 else "") + "."}
+                        response = {"content": f"You currently have **{mooncake_num}** {self.ty_noun}" + ("s" if mooncake_num != 1 else "") + "."}
                     self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
 
                 elif command_name == "top-mooncakers":
@@ -370,7 +367,7 @@ class Extension:
                             break
                         time.sleep(0.1)
                         i += 1
-                    text = "Top 10 mooncake holders:\n"
+                    text = f"Top 10 {self.ty_noun} holders:\n"
                     for num, user in enumerate(users):
                         name = user[0]
                         for member in members:
@@ -384,9 +381,17 @@ class Extension:
                 elif command_name == "docbot-update":
                     response = {"content": "Updating docbot RAG database..."}
                     self.app.discord.bot_respond_interaction(5, response, interaction_id, interaction_token)   # DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE
-                    self.app.execute_command(0, None, "docbot_update_wait", 0, 0)
-                    response = {"content": "Docbot RAG database updated successfully"}
-                    self.app.discord.bot_edit_interaction(response, interaction_token)
+                    update_thread = threading.Thread(target=self.app.execute_command, args=(0, None, "docbot_update_wait", 0, 0), daemon=True)
+                    update_thread.start()
+                    update_thread.join(DOCBOT_UPDATE_TIMEOUT)
+                    if update_thread.is_alive():
+                        response = {"content": "Updating is taking too long, will reply here when it's finished."}
+                        self.app.discord.bot_edit_interaction(response, interaction_token)
+                        update_thread.join()
+                        self.app.discord.send_message(interaction["channel_id"], f"<@{user_id}> Docbot RAG database updated successfully")
+                    else:
+                        response = {"content": "Docbot RAG database updated successfully"}
+                        self.app.discord.bot_edit_interaction(response, interaction_token)
 
                 elif command_name == "ssh":
                     response = {"flags": 1 << 6}
