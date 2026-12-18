@@ -5,12 +5,12 @@
     "description": "Eat one mooncake!"
   },
   {
-    "name": "mooncakes",
+    "name": "thankyous",
     "type": 1,
     "description": "Show number of owned mooncakes"
   },
   {
-    "name": "top-mooncakers",
+    "name": "top-thankyous",
     "type": 1,
     "description": "Show top 10 mooncake holders"
   },

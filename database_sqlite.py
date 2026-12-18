@@ -4,8 +4,8 @@ import sqlite3
 logger = logging.getLogger(__name__)
 
 
-class MooncakeStore:
-    """Database for user mooncake counts"""
+class ThankYouStore:
+    """Database for user thankyou counts"""
 
     def __init__(self, db_path="pairs.db"):
         self.db_path = db_path

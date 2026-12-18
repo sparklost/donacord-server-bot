@@ -4,7 +4,8 @@ This extension is intended **for bots only**.
 
 
 ## Features
-- "Thank you mooncake" - user receives mooncake when someone thanks to them. Mooncakes can be eaten or gifted.
+- "Thank you item" - user receives [item] when someone thanks to them. Items can be [eaten/drank] or gifted.
+- Custom status (rotating)
 - Show system stats
 - Show battery info (in termux only)
 - Ping
@@ -31,15 +32,19 @@ Note that there is a limit of 200 command registrations per day.
 ### Settings options
 - `ext_donacord_server_bot_guild_id = None`  
 - `ext_donacord_server_bot_admin_id = None`  
+- `ext_donacord_server_bot_alerts_channel_id = None`
+- `ext_donacord_server_bot_status_text = None`
+- `ext_donacord_server_bot_status_interval = 5`
 - `ext_donacord_server_bot_help_trigger = "!help"`
 - `ext_donacord_server_bot_help_text = "Placeholder Help Text"`
-- `ext_donacord_server_bot_mooncake_cooldown = 15`  
+- `ext_donacord_server_bot_thankyou = True`  
+- `ext_donacord_server_bot_thankyou_noun = mooncake`
+- `ext_donacord_server_bot_thankyou_verb = ate`
+- `ext_donacord_server_bot_thankyou_cooldown = 15`  
 - `ext_donacord_server_bot_db_postgresql_host = None`  
 - `ext_donacord_server_bot_db_postgresql_user = "user"`  
 - `ext_donacord_server_bot_db_postgresql_password = "password"`  
 - `ext_donacord_server_bot_db_dir_path = None`  
-- `ext_donacord_server_bot_thankyou = True`  
-- `ext_donacord_server_bot_thankyou_noun = mooncake`
 
 
 ## Disclaimer

@@ -1,5 +1,7 @@
+import json
 import logging
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -13,7 +15,7 @@ import stats
 
 # extra deps: psycopg[binary,pool]
 EXT_NAME = "Donacord Server Bot"
-EXT_VERSION = "0.2.7"
+EXT_VERSION = "0.2.8"
 EXT_DONACORD_VERSION = "1.6.1"
 EXT_DESCRIPTION = "Custom discord bot for official Donacord server"
 EXT_SOURCE = "https://github.com/sparklost/donacord-server-bot"
@@ -45,23 +47,34 @@ class Extension:
 
         self.guild_id = app.config.get("ext_donacord_server_bot_guild_id", None)
         self.admin_id = app.config.get("ext_donacord_server_bot_admin_id", None)
+        self.alerts_channel = app.config.get("ext_donacord_server_bot_alerts_channel_id", None)
+        self.status_text = app.config.get("ext_donacord_server_bot_status_text", None)
+        self.status_interval = app.config.get("ext_donacord_server_bot_status_interval", 5) * 60
         self.help_trigger = app.config.get("ext_donacord_server_bot_help_trigger", "!help")
         self.help_text = app.config.get("ext_donacord_server_bot_help_text", "Placeholder Help Text")
-        self.alerts_channel = app.config.get("ext_donacord_server_bot_alerts_channel_id", None)
         self.thankyou = app.config.get("ext_donacord_server_bot_thankyou", True)
-        self.ty_noun = app.config.get("ext_donacord_server_bot_thankyou_noun", "mooncake")
-        self.mooncake_cooldown = app.config.get("ext_donacord_server_bot_mooncake_cooldown", 15) * 60   # default 15 min
+        self.ty_cooldown = app.config.get("ext_donacord_server_bot_thankyou_cooldown", 15) * 60
+        self.ty_verb = app.config.get("ext_donacord_server_bot_thankyou_verb", "ate")
+        ty_noun = app.config.get("ext_donacord_server_bot_thankyou_noun", "mooncake")
+        self.ty_noun = ty_noun.replace("%s", "")
+        self.ty_noun_p = ty_noun.replace("%s", "s")
 
         if self.help_text and os.path.exists(os.path.expanduser(self.help_text)):
             with open(os.path.expanduser(self.help_text), "r", encoding="utf-8") as f:
                 self.help_text = f.read()
+
+        cmd_owerwrites_path = app.config.get("ext_donacord_server_bot_commands", None)
+        cmd_owerwrites = []
+        if cmd_owerwrites_path and os.path.exists(os.path.expanduser(cmd_owerwrites_path)):
+            with open(os.path.expanduser(cmd_owerwrites_path), "r", encoding="utf-8") as f:
+                cmd_owerwrites = json.load(f)
 
         if app.config.get("ext_donacord_server_bot_db_postgresql_host", None):
             import database_postgres
             host = app.config.get("ext_donacord_server_bot_db_postgresql_host")
             user = app.config.get("ext_donacord_server_bot_db_postgresql_user", "user")
             password = app.config.get("ext_donacord_server_bot_db_postgresql_password", "password")
-            self.mooncakes_db = database_postgres.MooncakeStore(host, user, password, "mooncake-store")
+            self.ty_db = database_postgres.ThankYouStore(host, user, password, "thankyou-store")
         else:
             import database_sqlite
             database_path = app.config.get("ext_donacord_server_bot_db_dir_path")
@@ -71,13 +84,16 @@ class Extension:
             if not os.path.exists(database_path):
                 os.makedirs(database_path, exist_ok=True)
             database_path = os.path.join(database_path, "discord.db")
-            self.mooncakes_db = database_sqlite.MooncakeStore(database_path)
+            self.ty_db = database_sqlite.ThankYouStore(database_path)
 
         if app.config.get("ext_donacord_server_bot_monitor_battery") and self.alerts_channel:
             threading.Thread(target=self.battery_watcher, daemon=True).start()
 
         extension_dir = os.path.dirname(os.path.abspath(__file__))
         self.commands = utils.load_json("commands.json", dir_path=extension_dir)
+        for i, a_val in enumerate(cmd_owerwrites):
+            if a_val is not None:
+                self.commands[i] = a_val
         self.admin_commands = []
         for command in self.commands:
             if "admin" in command:
@@ -132,10 +148,32 @@ class Extension:
             time.sleep(BATTERY_CHECK_INTERVAL)
 
 
+    def presence_rotator(self):
+        """Change random presence after given interval"""
+        while self.run:
+            status_text = random.choice(self.status_text)
+            self.app.my_activities = [{"name": status_text, "type": 0}]
+            self.app.gateway.update_presence(
+                self.app.my_status["status"],
+                activities=self.app.my_activities,
+                afk=self.app.my_status["afk"],
+            )
+            time.sleep(self.status_interval)
+
+
     def on_main_start(self):
         """At this point there is app.my_id so update trigger"""
         if self.help_trigger and self.help_trigger.startswith("@me"):
             self.help_trigger = self.help_trigger[3:] + f"<@{self.app.my_id}>"
+        if isinstance(self.status_text, str):
+            self.app.my_activities = [{"name": self.status_text, "type": 0}]
+            self.app.gateway.update_presence(
+                self.app.my_status["status"],
+                activities=self.app.my_activities,
+                afk=self.app.my_status["afk"],
+            )
+        elif isinstance(self.status_text, list):
+            threading.Thread(target=self.presence_rotator, daemon=True)
 
 
     def on_execute_command(self, command_text, chat_sel, tree_sel):   # noqa
@@ -199,7 +237,7 @@ class Extension:
             if mention["id"] == user_id:
                 continue
             if user_id in self.cooldown and user_id != self.admin_id:
-                if self.cooldown[user_id] + self.mooncake_cooldown < int(time.time()):
+                if self.cooldown[user_id] + self.ty_cooldown < int(time.time()):
                     del self.cooldown[user_id]
                 else:
                     self.app.discord.send_message(data["channel_id"], "You're thanking too fast!")
@@ -208,7 +246,7 @@ class Extension:
                 self.cooldown[user_id] = int(time.time())
 
             if mention["id"] != self.admin_id:
-                self.mooncakes_db.increment(mention["id"])
+                self.ty_db.increment(mention["id"])
             name = mention.get("global_name")
             if not name:
                 name = mention.get("username")
@@ -293,15 +331,15 @@ class Extension:
                     if not name:
                         name = interaction["member"]["user"].get("username")
                     if user_id == self.admin_id:
-                        response = {"content": f"**{name}** ate one of their {self.ty_noun}s, **infinite** left."}
+                        response = {"content": f"**{name}** {self.ty_verb} one of their {self.ty_noun_p}, **infinite** left."}
                     else:
-                        mooncake_num = self.mooncakes_db.get_value(user_id)
-                        if mooncake_num > 0:
-                            self.mooncakes_db.decrement(user_id)
-                            mooncake_num -= 1
-                            response = {"content": f"**{name}** ate one of their {self.ty_noun}s, {mooncake_num} left."}
+                        ty_num = self.ty_db.get_value(user_id)
+                        if ty_num > 0:
+                            self.ty_db.decrement(user_id)
+                            ty_num -= 1
+                            response = {"content": f"**{name}** {self.ty_verb} one of their {self.ty_noun_p}, {ty_num} left."}
                         else:
-                            response = {"content": f"Sorry you have no more {self.ty_noun}s 😭."}
+                            response = {"content": f"Sorry you have no more {self.ty_noun_p} 😭."}
                     self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
 
                 elif command_name == "give":
@@ -327,30 +365,30 @@ class Extension:
                     if not name_take:
                         name_take = data["resolved"]["users"][user_id_take].get("username")
                     if user_id == self.admin_id:
-                        mooncake_num = give_num + 1
+                        ty_num = give_num + 1
                     else:
-                        mooncake_num = self.mooncakes_db.get_value(user_id)
-                    if mooncake_num >= give_num:
+                        ty_num = self.ty_db.get_value(user_id)
+                    if ty_num >= give_num:
                         if user_id != self.admin_id:
-                            self.mooncakes_db.decrement(user_id, amount=give_num)
-                        self.mooncakes_db.increment(user_id_take, amount=give_num)
-                        response = {"content": f"**{name_take}** received *{give_num} {self.ty_noun}{"s" if give_num != 1 else ""}* as a gift from **{name_give}**"}
+                            self.ty_db.decrement(user_id, amount=give_num)
+                        self.ty_db.increment(user_id_take, amount=give_num)
+                        response = {"content": f"**{name_take}** received *{give_num} {self.ty_noun if give_num == 1 else self.ty_noun_p}* as a gift from **{name_give}**"}
                     else:
-                        response = {"content": f"Sorry, you have no more {self.ty_noun}s 😭."}
+                        response = {"content": f"Sorry, you have no more {self.ty_noun_p} 😭."}
                     self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
 
-                elif command_name == "mooncakes":
-                    mooncake_num = self.mooncakes_db.get_value(user_id)
+                elif command_name == "thankyous":
+                    ty_num = self.ty_db.get_value(user_id)
                     if user_id == self.admin_id:
-                        response = {"content": f"You currently have **infinite** {self.ty_noun}s!"}
+                        response = {"content": f"You currently have **infinite** {self.ty_noun_p}!"}
                     else:
-                        if not mooncake_num:
-                            mooncake_num = 0
-                        response = {"content": f"You currently have **{mooncake_num}** {self.ty_noun}" + ("s" if mooncake_num != 1 else "") + "."}
+                        if not ty_num:
+                            ty_num = 0
+                        response = {"content": f"You currently have **{ty_num}** {self.ty_noun if give_num == 1 else self.ty_noun_p}."}
                     self.app.discord.bot_respond_interaction(4, response, interaction_id, interaction_token)
 
-                elif command_name == "top-mooncakers":
-                    users = self.mooncakes_db.get_top(10)
+                elif command_name == "top-thankyous":
+                    users = self.ty_db.get_top(10)
                     users.insert(0, (self.admin_id, "infinite"))
                     members_ids = []
                     for user in users:

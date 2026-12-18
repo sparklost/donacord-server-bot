@@ -5,8 +5,8 @@ import psycopg
 logger = logging.getLogger(__name__)
 
 
-class MooncakeStore:
-    """Database for user mooncake counts"""
+class ThankYouStore:
+    """Database for user thankyou counts"""
 
     def __init__(self, host, user, password, dbname):
         with psycopg.connect(host=host, user=user, password=password, dbname="postgres", autocommit=True) as admin_conn:
