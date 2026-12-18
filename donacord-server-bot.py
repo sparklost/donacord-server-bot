@@ -165,15 +165,16 @@ class Extension:
         """At this point there is app.my_id so update trigger"""
         if self.help_trigger and self.help_trigger.startswith("@me"):
             self.help_trigger = self.help_trigger[3:] + f"<@{self.app.my_id}>"
-        if isinstance(self.status_text, str):
-            self.app.my_activities = [{"name": self.status_text, "type": 0}]
-            self.app.gateway.update_presence(
-                self.app.my_status["status"],
-                activities=self.app.my_activities,
-                afk=self.app.my_status["afk"],
-            )
-        elif isinstance(self.status_text, list):
-            threading.Thread(target=self.presence_rotator, daemon=True)
+        if self.status_text:
+            if isinstance(self.status_text, str):
+                self.app.my_activities = [{"name": self.status_text, "type": 0}]
+                self.app.gateway.update_presence(
+                    self.app.my_status["status"],
+                    activities=self.app.my_activities,
+                    afk=self.app.my_status["afk"],
+                )
+            elif isinstance(self.status_text, list):
+                threading.Thread(target=self.presence_rotator, daemon=True).strt()
 
 
     def on_execute_command(self, command_text, chat_sel, tree_sel):   # noqa
