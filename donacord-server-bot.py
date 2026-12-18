@@ -174,7 +174,7 @@ class Extension:
                     afk=self.app.my_status["afk"],
                 )
             elif isinstance(self.status_text, list):
-                threading.Thread(target=self.presence_rotator, daemon=True).strt()
+                threading.Thread(target=self.presence_rotator, daemon=True).start()
 
 
     def on_execute_command(self, command_text, chat_sel, tree_sel):   # noqa
